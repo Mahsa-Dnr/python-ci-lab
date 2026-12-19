@@ -1,30 +1,106 @@
-# Python CI Lab
+# Python CI/CD Lab
 
-A hands-on Python CI/CD lab using FastAPI, GitHub Actions, Docker, and GitHub Container Registry (GHCR).
+[![Python CI Pipeline](https://github.com/Mahsa-Dnr/python-ci-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahsa-Dnr/python-ci-lab/actions/workflows/ci.yml)
 
-This project demonstrates how to automate code quality checks, testing, security analysis, multi-platform Docker image builds, and container image publishing using GitHub Actions.
+A hands-on CI/CD project that automates the validation, testing, security analysis, and multi-platform container delivery of a Python application using GitHub Actions, Docker, and GitHub Container Registry (GHCR).
 
-## Project Goals
+## Overview
 
-- Build a small REST API using FastAPI.
-- Automate Python code quality checks with Ruff.
-- Run automated tests with pytest.
-- Measure test coverage and enforce a minimum coverage threshold.
-- Perform static application security testing with Bandit.
-- Audit Python dependencies for known vulnerabilities with pip-audit.
-- Build Docker images for AMD64 and ARM64 architectures.
-- Publish multi-platform Docker images to GitHub Container Registry (GHCR).
-- Learn GitHub Actions workflows, triggers, runners, jobs, steps, permissions, and secrets.
+This repository contains a small REST API built with FastAPI and an automated GitHub Actions pipeline.
+
+The pipeline performs the following tasks:
+
+- Validates Python code using Ruff.
+- Runs automated tests with pytest and enforces a minimum coverage threshold of 80%.
+- Performs source code security analysis using Bandit.
+- Audits runtime dependencies using pip-audit.
+- Builds Docker images for AMD64 and ARM64 architectures.
+- Runs import smoke tests against both container images.
+- Publishes multi-platform images to GitHub Container Registry.
+
+## Architecture
+
+The CI/CD workflow runs in a single job on a GitHub-hosted Ubuntu runner. All steps execute sequentially.
+
+```mermaid
+flowchart TD
+    A[GitHub Event] --> B[Ubuntu Runner]
+    B --> C[Checkout Repository]
+    C --> D[Set up Python 3.12]
+    D --> E[Install Dependencies]
+    E --> F[Ruff Lint and Format]
+    F --> G[Pytest and Coverage]
+    G --> H[Bandit and pip-audit]
+    H --> I[Configure QEMU and Buildx]
+    I --> J[Build AMD64 Image]
+    J --> K[Build ARM64 Image]
+    K --> L[Run Image Smoke Tests]
+    L --> M{Main Branch Push or Manual Run?}
+    M -->|Yes| N[Push Images to GHCR]
+    N --> O[Create Multi-platform Image Index]
+    O --> P[Verify Published Manifest]
+    M -->|No| Q[Finish Without Publishing]
+```
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.12 | Application runtime and CI environment |
+| FastAPI | REST API framework |
+| Uvicorn | ASGI server |
+| Pytest | Automated testing |
+| Pytest-cov | Test coverage |
+| Ruff | Linting and formatting |
+| Bandit | Python source code security analysis |
+| pip-audit | Dependency vulnerability auditing |
+| Docker | Containerization |
+| Docker Buildx | Multi-platform image builds |
+| QEMU | ARM64 emulation |
+| GitHub Actions | CI/CD automation |
+| GitHub Container Registry | Container image storage |
+
+## Project Structure
+
+```text
+python-ci-lab/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── app/
+│   └── main.py
+│
+├── tests/
+│   └── test_main.py
+│
+├── .dockerignore
+├── .gitignore
+├── Dockerfile
+├── requirements.txt
+├── requirements-dev.txt
+└── README.md
+```
 
 ## Application
 
-The application provides two endpoints.
+The FastAPI application exposes two GET endpoints.
+
+| Endpoint | Description |
+|---|---|
+| `/health` | Returns the application health status |
+| `/calculate?a=10&b=20` | Returns the sum of two integers |
 
 ### Health Check
 
-`GET /health`
+**Request**
 
-Example response:
+```http
+GET /health
+```
+
+**Response**
 
 ```json
 {
@@ -34,9 +110,13 @@ Example response:
 
 ### Calculate
 
-`GET /calculate?a=10&b=20`
+**Request**
 
-Example response:
+```http
+GET /calculate?a=10&b=20
+```
+
+**Response**
 
 ```json
 {
@@ -44,65 +124,42 @@ Example response:
 }
 ```
 
-## Project Structure
-
-```text
-python-ci-lab/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── app/
-│   └── main.py
-├── tests/
-│   └── test_main.py
-├── .dockerignore
-├── .gitignore
-├── Dockerfile
-├── requirements.txt
-├── requirements-dev.txt
-└── README.md
-```
-
-## Requirements
-
-- Python 3.12 for the GitHub Actions CI environment
-- Git
-- Docker with Buildx for local container builds
-- A GitHub account
-- A GitHub repository
-- GitHub Actions
-- GitHub Container Registry (GHCR)
-
 ## Local Development
 
-### 1. Clone the Repository
+### Prerequisites
+
+- Python 3.12
+- Git
+- pip
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Mahsa-Dnr/python-ci-lab.git
 cd python-ci-lab
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create a virtual environment
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 ```
 
-### 3. Activate the Virtual Environment
+### 3. Activate the virtual environment
 
-Linux:
+**Linux / macOS**
 
 ```bash
 source .venv/bin/activate
 ```
 
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-### 4. Install Dependencies
+### 4. Install dependencies
 
 Install application dependencies:
 
@@ -116,134 +173,170 @@ Install development and testing dependencies:
 python -m pip install -r requirements-dev.txt
 ```
 
-### 5. Run the Application
+### 5. Run the application
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload
 ```
 
-Open the following endpoints in a browser or API client:
+The application is available at:
 
-- http://localhost:8000/health
-- http://localhost:8000/calculate?a=10&b=20
+- Health check: http://127.0.0.1:8000/health
+- Calculation: http://127.0.0.1:8000/calculate?a=10&b=20
+- Interactive API documentation: http://127.0.0.1:8000/docs
 
-Interactive API documentation:
+## Code Quality and Testing
 
-- http://localhost:8000/docs
+The following commands are used by the CI workflow.
 
-## Code Quality
-
-Run Ruff lint checks:
+### Linting
 
 ```bash
 ruff check .
 ```
 
-Check code formatting:
+### Formatting validation
 
 ```bash
 ruff format --check .
 ```
 
-## Testing
-
-Run automated tests:
+### Automated tests and coverage
 
 ```bash
 python -m pytest tests/ --verbose --cov=app --cov-report=term-missing --cov-fail-under=80
 ```
 
-The pipeline requires at least 80% test coverage.
+The test suite checks both API endpoints and requires at least 80% code coverage.
 
 ## Security Checks
 
 ### Static Application Security Testing
 
+Bandit scans the application source code for common security issues.
+
 ```bash
 bandit -r app/
 ```
 
-Bandit checks Python source code for common security issues.
+### Dependency Vulnerability Auditing
 
-### Software Composition Analysis
+pip-audit checks the runtime dependencies listed in `requirements.txt` for known vulnerabilities.
 
 ```bash
 pip-audit -r requirements.txt
 ```
 
-pip-audit checks project dependencies for known vulnerabilities.
-
 ## Docker
 
-Build the application image:
+The application is packaged in a Docker image based on `python:3.12-slim`.
+
+The Dockerfile:
+
+- Sets `/app` as the working directory.
+- Installs runtime dependencies from `requirements.txt`.
+- Configures Python environment variables.
+- Creates a dedicated system user.
+- Runs the application as a non-root user.
+- Exposes port `8000`.
+
+### Build the image
 
 ```bash
 docker build -t python-ci-lab .
 ```
 
-Run the container:
+### Run the container
 
 ```bash
 docker run --rm -p 8000:8000 python-ci-lab
 ```
 
-Access the application:
+The application can then be accessed at:
 
-- http://localhost:8000/health
-- http://localhost:8000/calculate?a=10&b=20
+http://localhost:8000/health
 
-The Docker image uses Python 3.12 Slim and runs the application as a non-root user.
+## GitHub Actions Workflow
 
-## Continuous Integration and Delivery
+The CI/CD workflow is defined in:
 
-The GitHub Actions workflow is designed to automate:
+`.github/workflows/ci.yml`
 
-1. Repository checkout
-2. Python 3.12 setup
-3. Dependency installation
-4. Ruff lint checks
-5. Ruff formatting checks
-6. Automated tests and coverage validation
-7. Bandit security analysis
-8. Dependency vulnerability auditing
-9. AMD64 Docker image build
-10. ARM64 Docker image build
-11. Container import smoke tests
-12. Publishing architecture-specific images to GHCR
-13. Creating and verifying a multi-platform image index
+### Workflow Triggers
 
-The workflow uses GitHub-hosted Ubuntu runners.
+| Event | Configuration |
+|---|---|
+| Push | `main`, `develop`, and `feature/**` |
+| Pull request | `main` and `develop` |
+| Manual execution | `workflow_dispatch` |
+| Scheduled execution | Every Monday at 02:00 UTC |
 
-## Container Registry
+### Pipeline Execution
 
-The final multi-platform image is intended to be published to:
+The workflow contains one job:
 
-`ghcr.io/mahsa-dnr/python-ci-lab`
+- **Job ID:** `ci`
+- **Job name:** `Validate, Build and Publish`
+- **Runner:** `ubuntu-latest`
+- **Timeout:** 30 minutes
 
-The published image will support AMD64 and ARM64 architectures.
+The job executes the following steps:
 
-## Learning Objectives
+1. Checks out the repository using `actions/checkout@v6` with persisted credentials disabled.
+2. Sets up Python 3.12 using `actions/setup-python@v6`.
+3. Installs runtime and development dependencies.
+4. Runs Ruff lint checks.
+5. Validates code formatting.
+6. Runs pytest with the 80% coverage requirement.
+7. Runs Bandit against the `app/` directory.
+8. Audits runtime dependencies using pip-audit.
+9. Defines the container image name and commit SHA tag.
+10. Configures QEMU for ARM64 emulation.
+11. Sets up Docker Buildx.
+12. Builds the AMD64 image.
+13. Builds the ARM64 image.
+14. Runs an import smoke test against each image.
+15. Logs in to GHCR when publishing conditions are met.
+16. Pushes the AMD64 and ARM64 images.
+17. Creates a multi-platform image index with commit SHA and `latest` tags.
+18. Verifies the published image manifests.
+19. Logs out of GHCR.
 
-This lab provides practical experience with:
+### Image Publishing Conditions
 
-- Continuous Integration (CI)
-- Continuous Delivery (CD)
-- GitHub Actions workflow design
-- GitHub-hosted runners
-- YAML workflow configuration
-- Automated testing
-- Test coverage
-- Static code analysis
-- Dependency security auditing
-- Docker image creation
-- Multi-platform container builds
-- QEMU and Docker Buildx
-- GitHub Container Registry
-- Workflow permissions and secrets
+Container images are published only when both conditions are satisfied:
 
-## Disclaimer
+- The workflow runs on the `main` branch.
+- The event is either a `push` or `workflow_dispatch`.
 
-This is an educational CI/CD project.
+Other workflow executions perform validation, image builds, and smoke tests without publishing images.
 
-The workflow is designed for learning automation and security practices. Additional controls, dependency pinning, container scanning, stronger testing, and production-specific security measures may be required before using a similar pipeline in a production environment.
+## GitHub Container Registry
 
+The multi-platform Docker images are published to GitHub Container Registry.
+
+**Package:** [python-ci-lab on GHCR](https://github.com/Mahsa-Dnr/python-ci-lab/pkgs/container/python-ci-lab)
+
+**Image name:**
+
+```text
+ghcr.io/mahsa-dnr/python-ci-lab
+```
+
+### Published Tags
+
+- **Commit SHA:** Identifies the source commit associated with the published image.
+- **latest:** Identifies the latest published multi-platform image.
+
+Pull the latest image:
+
+```bash
+docker pull ghcr.io/mahsa-dnr/python-ci-lab:latest
+```
+
+### Published Architectures
+
+The published image index has been verified to contain both architectures:
+
+- `linux/amd64`
+- `linux/arm64`
